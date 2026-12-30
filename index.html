@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 Jan 2027 — نور</title>
+  <style>
+    :root {
+      --bg: #07080d;
+      --gold: #f5d08a;
+      --gold-soft: #d4a656;
+      --card: rgba(16, 18, 28, 0.84);
+      --border: rgba(245, 208, 138, 0.28);
+      --text: #f7f4ee;
+      --muted: #b9b2a6;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(245, 208, 138, 0.14), transparent 42%),
+        radial-gradient(circle at 20% 75%, rgba(120, 90, 45, 0.18), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #spaceCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    /* شاشة القفل */
+    .lock-screen {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .lock-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--gold);
+      margin: 0;
+      text-shadow: 0 0 24px rgba(245, 208, 138, 0.28);
+    }
+
+    .lock-sub {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      direction: ltr;
+      margin: 6px 0;
+    }
+
+    .pin-box {
+      width: 34px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .pin-box.filled {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(245, 208, 138, 0.22);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 300px;
+      direction: ltr;
+      margin-top: 6px;
+    }
+
+    .key {
+      height: 62px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .key:active {
+      transform: scale(0.95);
+      background: rgba(245, 208, 138, 0.2);
+    }
+
+    .lock-error {
+      min-height: 22px;
+      color: #fda4af;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* المحتوى بعد الفتح */
+    .content {
+      display: none;
+      flex-direction: column;
+      gap: 28px;
+      animation: fadeUp 0.7s ease;
+    }
+
+    .content.show {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      text-align: center;
+      padding: 36px 14px 18px;
+    }
+
+    .date-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      background: rgba(245, 208, 138, 0.07);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.35;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(245, 208, 138, 0.25);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .section-title {
+      text-align: center;
+      color: var(--gold);
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+
+    .section-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+    }
+
+    /* العدّاد */
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(245, 208, 138, 0.2);
+      border-radius: 18px;
+      padding: 16px 10px;
+      text-align: center;
+    }
+
+    .stat.big {
+      grid-column: span 2;
+      background: radial-gradient(circle at center, rgba(245, 208, 138, 0.16), rgba(255, 255, 255, 0.02));
+    }
+
+    .stat-num {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .stat.big .stat-num {
+      font-size: 44px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .breakdown {
+      text-align: center;
+      color: var(--gold-soft);
+      font-size: 14px;
+      margin-top: 14px;
+    }
+
+    /* الرسالة */
+    .letter-text {
+      line-height: 2.05;
+      font-size: 15.5px;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .sig {
+      margin-top: 18px;
+      text-align: left;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* النجوم التفاعلية */
+    #constellationCanvas {
+      width: 100%;
+      height: 290px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(245, 208, 138, 0.18);
+      display: block;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .star-msg {
+      text-align: center;
+      min-height: 28px;
+      margin-top: 12px;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* مشغّل الأغنية */
+    .vinyl-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 18px 0 14px;
+    }
+
+    .vinyl {
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #141418 0 22%, #d4a656 23% 25%, #17171c 26% 46%, #2b2416 47% 49%, #141418 50% 72%, #f5d08a 73% 74%, #111 75% 100%);
+      box-shadow: 0 0 34px rgba(245, 208, 138, 0.22);
+      position: relative;
+      animation: spin 7s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .vinyl.playing {
+      animation-play-state: running;
+    }
+
+    .vinyl::after {
+      content: "🌙";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .song-name {
+      text-align: center;
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .play-btn, .yt-link {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      text-decoration: none;
+    }
+
+    .play-btn {
+      border: none;
+      background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+      color: #15120b;
+      margin-bottom: 10px;
+    }
+
+    .yt-link {
+      border: 1px solid var(--border);
+      color: var(--gold);
+      background: transparent;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="spaceCanvas"></canvas>
+
+  <div class="wrap">
+    <section class="lock-screen" id="lockScreen">
+      <div class="date-pill">01 Jan 2027</div>
+      <h1 class="lock-title">اكتب الرمز</h1>
+      <p class="lock-sub">اليوم اللي بدينا فيه</p>
+
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="lock-error" id="lockError"></div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key" data-k="clear">C</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key" data-k="del">⌫</button>
+      </div>
+    </section>
+
+    <main class="content" id="content">
+      <section class="hero">
+        <div class="date-pill">01 Jan 2027</div>
+        <h1>كل عام وأنتِ بخير يا نور</h1>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">بدايتنا</h2>
+        <p class="section-sub">سوا من 2025-04-14</p>
+        <div class="counter-grid">
+          <div class="stat big">
+            <div class="stat-num" id="daysNum">0</div>
+            <div class="stat-label">يوم</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="hoursNum">0</div>
+            <div class="stat-label">ساعة</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="minsNum">0</div>
+            <div class="stat-label">دقيقة</div>
+          </div>
+          <div class="stat big">
+            <div class="stat-num" id="secsNum">0</div>
+            <div class="stat-label">ثانية</div>
+          </div>
+        </div>
+        <div class="breakdown" id="ymBreakdown"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">رسالتي لكِ يا نور</h2>
+        <p class="letter-text">
+          نور، مع بداية سنة جديدة حبيت نقولك بلي وجودك في حياتي هو أجمل حاجة بدّل بيها القدر كل تفاصيل أيامي. من يوم 14/04/2025 وأنتِ الضوء اللي يهدّي قلبي، والضحكة اللي ترجعلي روحي كلما تعبت.<br /><br />
+          عدّينا أيام حلوة وأيام فيها اختبارات، بصح في كل مرة كنا نثبتو بلي محبتنا أعمق من أي زعل. في هذا العام الجديد، نتمنالك راحة بال ما تروحش، وفرحة تكمّل عليك، وأيام قريبة لبعضها أكثر من اللي فاتوا.<br /><br />
+          نعدك نبقى سندك ويدك اللي تشدّ عليك مهما صار، لأنك ببساطة أجمل بداية وأغلى نهاية في قلبي.
+        </p>
+        <div class="sig">إلى الأبد، من قلبٍ اختاركِ يا نور ✨</div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">تدري؟</h2>
+        <p class="section-sub">المس النجوم بالترتيب لتكتمل الصورة</p>
+        <canvas id="constellationCanvas" width="440" height="290"></canvas>
+        <div class="star-msg" id="starMsg">المس أي نجمة لترى نور قلبك ✨</div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">أغنية لكِ 🎵</h2>
+        <div class="vinyl-wrap">
+          <div class="vinyl" id="vinyl"></div>
+        </div>
+        <div class="song-name" id="songTitle">قد السما وقد النجوم</div>
+        <!-- ضع رابط ملف صوتي مباشر MP3 هنا إن أردت التشغيل داخل الصفحة -->
+        <audio id="audioPlayer" preload="none"></audio>
+        <button class="play-btn" id="playBtn" type="button">شغّل / أوقف القرص</button>
+        <!-- بدّل الرابط أدناه برابط الأغنية اللي تفكرك بنور -->
+        <a class="yt-link" id="songExternal" href="https://www.youtube.com" target="_blank" rel="noopener">افتح الأغنية على يوتيوب</a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // قفل الأرقام: 14042025
+    const SECRET_PIN = "14042025";
+    let pin = "";
+    const pinDots = document.getElementById("pinDots");
+    const lockError = document.getElementById("lockError");
+    const lockScreen = document.getElementById("lockScreen");
+    const content = document.getElementById("content");
+
+    function renderPin() {
+      pinDots.innerHTML = "";
+      for (let i = 0; i < SECRET_PIN.length; i++) {
+        const box = document.createElement("div");
+        box.className = "pin-box" + (i < pin.length ? " filled" : "");
+        box.textContent = i < pin.length ? pin[i] : "•";
+        pinDots.appendChild(box);
+      }
+    }
+
+    document.getElementById("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key");
+      if (!btn) return;
+      const k = btn.dataset.k;
+      lockError.textContent = "";
+
+      if (k === "clear") {
+        pin = "";
+      } else if (k === "del") {
+        pin = pin.slice(0, -1);
+      } else if (pin.length < SECRET_PIN.length) {
+        pin += k;
+      }
+
+      renderPin();
+
+      if (pin.length === SECRET_PIN.length) {
+        if (pin === SECRET_PIN) {
+          lockScreen.style.display = "none";
+          content.classList.add("show");
+          launchFireworks();
+          startCounter();
+          drawConstellation(0);
+        } else {
+          lockError.textContent = "الرمز غير صحيح... جرّب مرة أخرى";
+          setTimeout(() => {
+            pin = "";
+            renderPin();
+          }, 450);
+        }
+      }
+    });
+    renderPin();
+
+    // العدّاد من 14/04/2025
+    const startDate = new Date(2025, 3, 14, 0, 0, 0);
+    function updateCounter() {
+      const now = new Date();
+      const diff = Math.max(0, now - startDate);
+      const totalSecs = Math.floor(diff / 1000);
+      const days = Math.floor(totalSecs / 86400);
+      const hours = Math.floor((totalSecs % 86400) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+
+      document.getElementById("daysNum").textContent = days;
+      document.getElementById("hoursNum").textContent = hours;
+      document.getElementById("minsNum").textContent = mins;
+      document.getElementById("secsNum").textContent = secs;
+
+      const years = Math.floor(days / 365);
+      const months = Math.floor((days % 365) / 30);
+      const remDays = (days % 365) % 30;
+      document.getElementById("ymBreakdown").textContent =
+        `${years} سنة و ${months} أشهر و ${remDays} يوم`;
+    }
+    function startCounter() {
+      updateCounter();
+      setInterval(updateCounter, 1000);
+    }
+
+    // خلفية النجوم والألعاب النارية
+    const spaceCanvas = document.getElementById("spaceCanvas");
+    const sctx = spaceCanvas.getContext("2d");
+    let sparks = [];
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.8 + 0.4,
+      a: Math.random()
+    }));
+
+    function resizeSpace() {
+      spaceCanvas.width = window.innerWidth;
+      spaceCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeSpace);
+    resizeSpace();
+
+    function launchFireworks() {
+      const colors = ["#f5d08a", "#fde68a", "#ffffff", "#f472b6"];
+      for (let b = 0; b < 4; b++) {
+        setTimeout(() => {
+          const cx = spaceCanvas.width * (0.2 + Math.random() * 0.6);
+          const cy = spaceCanvas.height * (0.15 + Math.random() * 0.3);
+          for (let i = 0; i < 45; i++) {
+            const ang = (Math.PI * 2 * i) / 45;
+            const spd = 1.5 + Math.random() * 4;
+            sparks.push({
+              x: cx, y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 1,
+              color: colors[i % colors.length]
+            });
+          }
+        }, b * 350);
+      }
+    }
+
+    function loopSpace() {
+      sctx.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+      for (const st of stars) {
+        st.a += 0.015;
+        sctx.fillStyle = `rgba(245, 208, 138, ${0.25 + 0.45 * Math.sin(st.a)})`;
+        sctx.beginPath();
+        sctx.arc(st.x * spaceCanvas.width, st.y * spaceCanvas.height, st.r, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      sparks = sparks.filter((p) => p.life > 0);
+      for (const p of sparks) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.life -= 0.018;
+        sctx.globalAlpha = Math.max(0, p.life);
+        sctx.fillStyle = p.color;
+        sctx.beginPath();
+        sctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      sctx.globalAlpha = 1;
+      requestAnimationFrame(loopSpace);
+    }
+    loopSpace();
+
+    // قلب النجوم التفاعلي
+    const cCanvas = document.getElementById("constellationCanvas");
+    const cctx = cCanvas.getContext("2d");
+    const heartPts = [
+      [220, 95], [170, 58], [105, 72], [85, 132], [115, 192],
+      [220, 260], [325, 192], [355, 132], [335, 72], [270, 58]
+    ];
+    let litCount = 0;
+
+    function drawConstellation(lit) {
+      cctx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      if (lit > 1) {
+        cctx.strokeStyle = "rgba(245, 208, 138, 0.75)";
+        cctx.lineWidth = 2.2;
+        cctx.beginPath();
+        heartPts.slice(0, lit).forEach(([x, y], idx) => {
+          if (idx === 0) cctx.moveTo(x, y);
+          else cctx.lineTo(x, y);
+        });
+        if (lit === heartPts.length) cctx.closePath();
+        cctx.stroke();
+      }
+      heartPts.forEach(([x, y], idx) => {
+        const active = idx < lit;
+        cctx.fillStyle = active ? "#f5d08a" : "rgba(255,255,255,0.45)";
+        cctx.beginPath();
+        cctx.arc(x, y, active ? 7 : 5, 0, Math.PI * 2);
+        cctx.fill();
+      });
+    }
+
+    cCanvas.addEventListener("click", () => {
+      litCount = litCount < heartPts.length ? litCount + 1 : 1;
+      drawConstellation(litCount);
+      const msg = document.getElementById("starMsg");
+      msg.textContent = litCount === heartPts.length
+        ? "تدري إنكِ أحبكِ يا نور؟ ❤️✨"
+        : `نجمة ${litCount} من ${heartPts.length}`;
+    });
+
+    // مشغّل القرص
+    const audio = document.getElementById("audioPlayer");
+    const vinyl = document.getElementById("vinyl");
+    const playBtn = document.getElementById("playBtn");
+    let fakeSpin = false;
+
+    playBtn.addEventListener("click", () => {
+      if (audio.src) {
+        if (audio.paused) {
+          audio.play();
+          vinyl.classList.add("playing");
+        } else {
+          audio.pause();
+          vinyl.classList.remove("playing");
+        }
+      } else {
+        fakeSpin = !fakeSpin;
+        vinyl.classList.toggle("playing", fakeSpin);
+      }
+    });
+  </script>
+</body>
+</html>
